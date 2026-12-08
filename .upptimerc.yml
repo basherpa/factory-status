@@ -10,7 +10,7 @@ sites:
   - name: sriramvenkat.dev
     url: https://sriramvenkat.dev
   # PLACEHOLDER: Healthchecks readiness URL. Left commented out until Healthchecks
-  # is installed; see SETUP.md, step 4. Uncomment and replace the URL then.
+  # is installed; see SETUP.md, step 6. Uncomment and replace the URL then.
   # - name: Healthchecks readiness
   #   url: https://REPLACE-WITH-HEALTHCHECKS-READINESS-URL
 
