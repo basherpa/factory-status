@@ -86,7 +86,9 @@ builds `<server>/<topic>?title=Upptime&tags=warning`, adding `&auth=<token as
 ntfy's auth parameter>` when there is a token, and pipes the URL straight into
 `gh secret set`. Nothing secret is printed, passed on a command line or written
 to shell history. It stops without setting anything if the server does not start
-with `https://` or the topic is empty.
+with `https://` or the topic is empty. It also turns off any shell tracing it
+inherits, so `set -x` in the calling shell cannot print the topic or token;
+`python3 tests/test_set_ntfy_secret.py` checks this with dummy values.
 
 **What an alert looks like.** Upptime posts the JSON envelope
 `{"data":{"message":"\"<Upptime's message>\""}}` and ntfy shows that body as the
@@ -114,12 +116,14 @@ Needs steps 1 to 3 done.
 
    a. Pick a fresh name and path each time. Upptime keys a site's history and
       incident issue on its name, and alerts only when a site goes from up to
-      down with no incident already open for it. Confirm the path returns an
-      error status: it must print 404 or another 4xx/5xx code, not 200. Use
-      sriramvenkat.com: sriramvenkat.dev answers 200 for missing pages.
+      down with no incident already open for it. The suffix below is the time
+      in seconds plus a random number, so two tries do not collide even within
+      the same minute. Confirm the path returns an error status: it must print
+      404 or another 4xx/5xx code, not 200. Use sriramvenkat.com:
+      sriramvenkat.dev answers 200 for missing pages.
 
       ```sh
-      suffix="$(date +%Y%m%d%H%M)"; echo "$suffix"
+      suffix="$(date +%s)-$RANDOM"; echo "$suffix"
       curl -s -o /dev/null -w '%{http_code}\n' "https://sriramvenkat.com/upptime-delivery-test-$suffix"
       ```
 
