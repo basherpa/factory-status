@@ -1,26 +1,21 @@
-# Change these first
-owner: upptime # Your GitHub organization or username, where this repository lives
-repo: upptime # The name of this repository
+owner: basherpa # GitHub user or organization that owns this repository
+repo: factory-status # The name of this repository
 
+# Public sites only. Never add a Healthchecks ping URL here: any GET or HEAD
+# on a ping URL counts as a heartbeat. Only the public, non-pinging readiness
+# URL may be added (in a follow-up, once it exists).
 sites:
-  - name: Google
-    url: https://www.google.com
-  - name: Wikipedia
-    url: https://en.wikipedia.org
-  - name: Hacker News
-    url: https://news.ycombinator.com
-  - name: Secret Site
-    url: $SECRET_SITE
+  - name: sriramvenkat.com
+    url: https://sriramvenkat.com
+  - name: sriramvenkat.dev
+    url: https://sriramvenkat.dev
 
 status-website:
-  # Add your custom domain name, or remove the `cname` line if you don't have a domain
-  # Uncomment the `baseUrl` line if you don't have a custom domain and add your repo name there
-  cname: demo.upptime.js.org
-  # baseUrl: /your-repo-name
-  logoUrl: https://raw.githubusercontent.com/upptime/upptime.js.org/master/static/img/icon.svg
-  name: Upptime
-  introTitle: "**Upptime** is the open-source uptime monitor and status page, powered entirely by GitHub."
-  introMessage: This is a sample status page which uses **real-time** data from our [GitHub repository](https://github.com/upptime/upptime). No server required — just GitHub Actions, Issues, and Pages. [**Get your own for free**](https://github.com/upptime/upptime)
+  # No custom domain: served from GitHub Pages under the repository path
+  baseUrl: /factory-status
+  name: Status
+  introTitle: "Site status"
+  introMessage: Uptime and response time for sriramvenkat.com and sriramvenkat.dev, checked from GitHub Actions.
   navbar:
     - title: Status
       href: /
