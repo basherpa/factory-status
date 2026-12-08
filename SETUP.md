@@ -60,35 +60,30 @@ the URL in `NOTIFICATION_CUSTOM_WEBHOOK_URL`. That URL is the ntfy topic URL. Th
 topic name and any access token are secret, so the whole URL lives only in the
 encrypted secret.
 
-Secrets used (names only):
+Add both secrets in GitHub's web settings; no shell is involved. For each one:
+repository **Settings → Secrets and variables → Actions → New repository
+secret**, type the name exactly as below, paste the value, and click **Add
+secret**. Do not add spaces or a line break around the value.
 
-| Secret | Value |
+| Name | Value |
 |---|---|
 | `NOTIFICATION_CUSTOM_WEBHOOK` | `true` (turns the webhook on) |
-| `NOTIFICATION_CUSTOM_WEBHOOK_URL` | the ntfy topic URL, built below |
+| `NOTIFICATION_CUSTOM_WEBHOOK_URL` | the ntfy topic URL, in the format below |
 
-Turn the webhook on:
+Value format for `NOTIFICATION_CUSTOM_WEBHOOK_URL`:
 
-```sh
-gh secret set NOTIFICATION_CUSTOM_WEBHOOK --repo basherpa/factory-status --body true
+```text
+https://<ntfy server>/<topic>?title=Upptime&tags=warning
 ```
 
-Then store the topic URL by running this one command from the repository root
-(type or paste only this line; the script asks its questions afterwards):
+For example, with the public server: `https://ntfy.sh/<topic>?title=Upptime&tags=warning`.
+`<topic>` is the topic name the ntfy app on the phone is subscribed to. If the
+topic needs an access token, append `&auth=<value>` to the URL, where `<value>`
+is the text `Bearer <token>` encoded as URL-safe base64 with any trailing `=`
+removed (ntfy's `auth` query parameter).
 
-```sh
-bash scripts/set-ntfy-secret.sh
-```
-
-It asks for the ntfy server, then the topic and the access token without echoing
-them (press Enter for no token). It reads the answers from the terminal itself,
-builds `<server>/<topic>?title=Upptime&tags=warning`, adding `&auth=<token as
-ntfy's auth parameter>` when there is a token, and pipes the URL straight into
-`gh secret set`. Nothing secret is printed, passed on a command line or written
-to shell history. It stops without setting anything if the server does not start
-with `https://` or the topic is empty. It also turns off any shell tracing it
-inherits, so `set -x` in the calling shell cannot print the topic or token;
-`python3 tests/test_set_ntfy_secret.py` checks this with dummy values.
+Check: the Actions secrets page lists both names. GitHub never shows a secret's
+value again; to change one, use **Update** on that secret.
 
 **What an alert looks like.** Upptime posts the JSON envelope
 `{"data":{"message":"\"<Upptime's message>\""}}` and ntfy shows that body as the
@@ -111,43 +106,29 @@ Needs steps 1 to 3 done.
    Pass: the run is green and the ntfy app shows, titled "Upptime",
    `{"data":{"message":"\"factory-status: ntfy delivery test from GitHub Actions run <id>\""}}`.
 
-2. **End to end through Upptime:** add a site that is sure to fail, let Upptime
-   alert, then remove it.
+2. **End to end through Upptime:** add a test site that always fails, let
+   Upptime alert, then remove it.
 
-   a. Pick a fresh name and path each time. Upptime keys a site's history and
-      incident issue on its name, and alerts only when a site goes from up to
-      down with no incident already open for it. The suffix below is the time
-      in seconds plus a random number, so two tries do not collide even within
-      the same minute. Confirm the path returns an error status: it must print
-      404 or another 4xx/5xx code, not 200. Use sriramvenkat.com:
-      sriramvenkat.dev answers 200 for missing pages.
-
-      ```sh
-      suffix="$(date +%s)-$RANDOM"; echo "$suffix"
-      curl -s -o /dev/null -w '%{http_code}\n' "https://sriramvenkat.com/upptime-delivery-test-$suffix"
-      ```
-
-   b. In `.upptimerc.yml`, under `sites:`, add (with the printed suffix in both
-      places):
+   a. In `.upptimerc.yml`, under `sites:`, add this entry exactly. The page
+      does not exist, so sriramvenkat.com answers 404 and Upptime marks it down:
 
       ```yaml
-        - name: Delivery test <suffix>
-          url: https://sriramvenkat.com/upptime-delivery-test-<suffix>
+        - name: Delivery test
+          url: https://sriramvenkat.com/upptime-delivery-test
       ```
 
-   c. Commit and push to `master`, then
-      `gh workflow run uptime.yml --repo basherpa/factory-status`.
+   b. Commit and push to `master`, then in the Actions tab run **Uptime CI**
+      (Run workflow on `master`).
 
-   Pass: Upptime opens a "Delivery test <suffix> is down" issue and the ntfy app
-   shows the down alert.
+   Pass: Upptime opens a "Delivery test is down" issue and the ntfy app shows
+   the down alert.
 
-   d. Clean up: remove the entry from `.upptimerc.yml`, commit and push, then
-      close the test issue:
-
-      ```sh
-      gh issue list --repo basherpa/factory-status --search "Delivery test <suffix> in:title" --state open
-      gh issue close <number> --repo basherpa/factory-status --comment "Delivery test done"
-      ```
+   c. Clean up, every time: remove the `Delivery test` entry from
+      `.upptimerc.yml`, commit and push, then close the "Delivery test is down"
+      issue in the Issues tab. Upptime alerts only when a site's status changes
+      and no incident is already open for it, so before repeating this test
+      check that the issue is closed and that Setup CI (which runs on the
+      cleanup push) has removed `history/delivery-test.yml`.
 
 ## 5. Keep-alive
 
