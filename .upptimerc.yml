@@ -3,12 +3,16 @@ repo: factory-status # The name of this repository
 
 # Public sites only. Never add a Healthchecks ping URL here: any GET or HEAD
 # on a ping URL counts as a heartbeat. Only the public, non-pinging readiness
-# URL may be added (in a follow-up, once it exists).
+# URL may be added.
 sites:
   - name: sriramvenkat.com
     url: https://sriramvenkat.com
   - name: sriramvenkat.dev
     url: https://sriramvenkat.dev
+  # PLACEHOLDER: Healthchecks readiness URL. Left commented out until Healthchecks
+  # is installed; see SETUP.md, step 4. Uncomment and replace the URL then.
+  # - name: Healthchecks readiness
+  #   url: https://REPLACE-WITH-HEALTHCHECKS-READINESS-URL
 
 status-website:
   # No custom domain: served from GitHub Pages under the repository path
