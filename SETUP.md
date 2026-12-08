@@ -61,8 +61,8 @@ topic name and any access token are secret, so the whole URL lives only in the
 encrypted secret.
 
 Add both secrets in GitHub's web settings; no shell is involved. For each one:
-repository **Settings → Secrets and variables → Actions → New repository
-secret**, type the name exactly as below, paste the value, and click **Add
+repository **Settings → Secrets and variables → Actions → Secrets tab → New
+repository secret**, type the name exactly as below, paste the value, and click **Add
 secret**. Do not add spaces or a line break around the value.
 
 | Name | Value |
@@ -77,10 +77,31 @@ https://<ntfy server>/<topic>?title=Upptime&tags=warning
 ```
 
 For example, with the public server: `https://ntfy.sh/<topic>?title=Upptime&tags=warning`.
-`<topic>` is the topic name the ntfy app on the phone is subscribed to. If the
-topic needs an access token, append `&auth=<value>` to the URL, where `<value>`
-is the text `Bearer <token>` encoded as URL-safe base64 with any trailing `=`
-removed (ntfy's `auth` query parameter).
+`<topic>` is the topic name the ntfy app on the phone is subscribed to.
+
+**Only if the topic is token-protected** (skip this if it is not): the URL also
+needs ntfy's `auth` parameter, which is the text `Bearer <token>` encoded as
+URL-safe base64 with any trailing `=` removed. Make it on your own computer by
+pasting this one line into a terminal (bash or zsh), pressing Enter, then
+pasting the token at the prompt and pressing Enter again:
+
+```sh
+printf 'ntfy token (hidden): '; read -rs t; echo; printf 'Bearer %s' "$t" | base64 | tr -d '=\n' | tr '+/' '-_'; echo; unset t
+```
+
+The token is not shown while you paste it, and it is never saved to a file or
+to shell history (only the line above, which holds no token, goes into
+history). The command prints one line of letters, digits, `-` and `_`; for an
+ntfy token (`tk_...`) it starts with `QmVhcmVyIHRrX`. That printed line is the
+`<encoded value>`. The finished secret value is then:
+
+```text
+https://<ntfy server>/<topic>?title=Upptime&tags=warning&auth=<encoded value>
+```
+
+Paste that whole URL as the value of `NOTIFICATION_CUSTOM_WEBHOOK_URL`; GitHub
+stores exactly what is pasted. Clear the terminal afterwards so the printed
+value is not left on screen.
 
 Check: the Actions secrets page lists both names. GitHub never shows a secret's
 value again; to change one, use **Update** on that secret.
@@ -120,11 +141,12 @@ Needs steps 1 to 3 done.
    b. Commit and push to `master`, then in the Actions tab run **Uptime CI**
       (Run workflow on `master`).
 
-   Pass: Upptime opens a "Delivery test is down" issue and the ntfy app shows
-   the down alert.
+   Pass: Upptime opens a "🛑 Delivery test is down" issue and the ntfy app
+   shows the down alert. These can arrive before the manual run: Setup CI runs
+   after the push and also checks status, and so does the scheduled Uptime CI.
 
    c. Clean up, every time: remove the `Delivery test` entry from
-      `.upptimerc.yml`, commit and push, then close the "Delivery test is down"
+      `.upptimerc.yml`, commit and push, then close the "🛑 Delivery test is down"
       issue in the Issues tab. Upptime alerts only when a site's status changes
       and no incident is already open for it, so before repeating this test
       check that the issue is closed and that Setup CI (which runs on the
