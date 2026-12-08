@@ -11,6 +11,18 @@
 # (the token as ntfy's auth parameter: "Bearer <token>" in unpadded URL-safe
 # base64) and pipes it straight into `gh secret set`. Nothing secret is printed,
 # passed on a command line or written to shell history.
+
+# Never trace: an inherited xtrace (bash -x, or an exported SHELLOPTS with
+# xtrace) would print the topic and token in expanded commands.
+{ set +x; } 2>/dev/null
+unset BASH_XTRACEFD PS4
+trap - DEBUG
+case ":${SHELLOPTS:-}:" in
+  *:xtrace:*)
+    echo "set-ntfy-secret: shell tracing is still on; run it from a shell without set -x" >&2
+    exit 1
+    ;;
+esac
 set -euo pipefail
 
 repo="basherpa/factory-status"
