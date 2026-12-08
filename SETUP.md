@@ -73,27 +73,20 @@ Turn the webhook on:
 gh secret set NOTIFICATION_CUSTOM_WEBHOOK --repo basherpa/factory-status --body true
 ```
 
-Then paste the block below into a terminal (bash or zsh). It asks for the ntfy
-server, the topic and the access token without echoing the topic or the token,
-builds the URL (`<server>/<topic>?title=Upptime&tags=warning`, plus
-`&auth=<token as ntfy's auth parameter>` when there is a token) and pipes it
-straight into `gh secret set`. Nothing secret is printed or written to shell
-history; only these commands, which hold no secret, go into history.
+Then store the topic URL by running this one command from the repository root
+(type or paste only this line; the script asks its questions afterwards):
 
 ```sh
-printf 'ntfy server (for example https://ntfy.sh): '; read -r NTFY_SERVER
-printf 'ntfy topic (hidden): '; read -rs NTFY_TOPIC; echo
-printf 'ntfy access token, or Enter for none (hidden): '; read -rs NTFY_TOKEN; echo
-(
-  url="${NTFY_SERVER%/}/${NTFY_TOPIC}?title=Upptime&tags=warning"
-  if [ -n "$NTFY_TOKEN" ]; then
-    auth=$(printf 'Bearer %s' "$NTFY_TOKEN" | base64 | tr -d '=\n' | tr '+/' '-_')
-    url="${url}&auth=${auth}"
-  fi
-  printf '%s' "$url"
-) | gh secret set NOTIFICATION_CUSTOM_WEBHOOK_URL --repo basherpa/factory-status
-unset NTFY_SERVER NTFY_TOPIC NTFY_TOKEN
+bash scripts/set-ntfy-secret.sh
 ```
+
+It asks for the ntfy server, then the topic and the access token without echoing
+them (press Enter for no token). It reads the answers from the terminal itself,
+builds `<server>/<topic>?title=Upptime&tags=warning`, adding `&auth=<token as
+ntfy's auth parameter>` when there is a token, and pipes the URL straight into
+`gh secret set`. Nothing secret is printed, passed on a command line or written
+to shell history. It stops without setting anything if the server does not start
+with `https://` or the topic is empty.
 
 **What an alert looks like.** Upptime posts the JSON envelope
 `{"data":{"message":"\"<Upptime's message>\""}}` and ntfy shows that body as the
@@ -119,28 +112,38 @@ Needs steps 1 to 3 done.
 2. **End to end through Upptime:** add a site that is sure to fail, let Upptime
    alert, then remove it.
 
-   a. Pick a fresh test path each time (Upptime alerts only when a site goes
-      from up to down with no incident already open for it), and confirm it
-      returns an error status. It must print 404 or another 4xx/5xx code, not
-      200. Use sriramvenkat.com: sriramvenkat.dev answers 200 for missing pages.
+   a. Pick a fresh name and path each time. Upptime keys a site's history and
+      incident issue on its name, and alerts only when a site goes from up to
+      down with no incident already open for it. Confirm the path returns an
+      error status: it must print 404 or another 4xx/5xx code, not 200. Use
+      sriramvenkat.com: sriramvenkat.dev answers 200 for missing pages.
 
       ```sh
-      slug="upptime-delivery-test-$(date +%Y%m%d%H%M)"; echo "$slug"
-      curl -s -o /dev/null -w '%{http_code}\n' "https://sriramvenkat.com/$slug"
+      suffix="$(date +%Y%m%d%H%M)"; echo "$suffix"
+      curl -s -o /dev/null -w '%{http_code}\n' "https://sriramvenkat.com/upptime-delivery-test-$suffix"
       ```
 
-   b. In `.upptimerc.yml`, under `sites:`, add (with the printed slug):
+   b. In `.upptimerc.yml`, under `sites:`, add (with the printed suffix in both
+      places):
 
       ```yaml
-        - name: Delivery test
-          url: https://sriramvenkat.com/<slug>
+        - name: Delivery test <suffix>
+          url: https://sriramvenkat.com/upptime-delivery-test-<suffix>
       ```
 
    c. Commit and push to `master`, then
       `gh workflow run uptime.yml --repo basherpa/factory-status`.
 
-   Pass: Upptime opens a "Delivery test is down" issue and the ntfy app shows
-   the down alert. Then remove the entry, push, and close the issue.
+   Pass: Upptime opens a "Delivery test <suffix> is down" issue and the ntfy app
+   shows the down alert.
+
+   d. Clean up: remove the entry from `.upptimerc.yml`, commit and push, then
+      close the test issue:
+
+      ```sh
+      gh issue list --repo basherpa/factory-status --search "Delivery test <suffix> in:title" --state open
+      gh issue close <number> --repo basherpa/factory-status --comment "Delivery test done"
+      ```
 
 ## 5. Keep-alive
 
